@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MGC Contract Size Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090c;
+    --panel: #101319;
+    --panel-2: #14181f;
+    --line: #21262f;
+    --gold: #d4af37;
+    --gold-dim: #8a7326;
+    --green: #34d399;
+    --red: #f56565;
+    --text: #e7e9ee;
+    --muted: #7b8496;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(212,175,55,0.06), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(52,211,153,0.05), transparent 40%);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  .wrap { width: 100%; max-width: 620px; animation: rise .5s ease both; }
+  @keyframes rise { from { opacity:0; transform: translateY(10px);} to {opacity:1; transform:none;} }
+
+  .ticker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .ticker::before {
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold);
+  }
+
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 26px;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  h1 span { color: var(--gold); }
+  .sub {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 16px;
+  }
+  .panel-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+  .panel-title.loss::before { content: "− "; color: var(--red); }
+  .panel-title.profit::before { content: "+ "; color: var(--green); }
+  .panel-tag {
+    font-size: 10.5px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 3px 10px;
+  }
+
+  .inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .field label {
+    display: block;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .field .box {
+    display: flex;
+    align-items: center;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 10px;
+    transition: border-color .15s;
+  }
+  .field .box:focus-within { border-color: var(--gold); }
+  .field .box span { color: var(--muted); font-size: 13px; }
+  input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 10px 6px;
+  }
+  input:focus { outline: none; }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .stat {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .stat .k {
+    font-size: 10.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .stat .v {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .stat .v.small { font-size: 17px; }
+  .v.gold { color: var(--gold); }
+  .v.red { color: var(--red); }
+  .v.green { color: var(--green); }
+
+  .meter-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .meter-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+  .meter-head .rr-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .meter-head .rr-value small {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-left: 4px;
+  }
+  .bar {
+    display: flex;
+    height: 10px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+  }
+  .bar .risk-seg {
+    background: linear-gradient(90deg, #f56565, #ef4444);
+    transition: width .3s ease;
+  }
+  .bar .reward-seg {
+    background: linear-gradient(90deg, #34d399, #22c55e);
+    transition: width .3s ease;
+  }
+  .bar-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .bar-labels .risk-label { color: var(--red); }
+  .bar-labels .reward-label { color: var(--green); }
+
+  .round-toggle {
+    display: flex;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 18px;
+    gap: 3px;
+  }
+  .round-toggle button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 9px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .round-toggle button.active.down {
+    background: rgba(245,101,101,0.12);
+    color: var(--red);
+  }
+  .round-toggle button.active.up {
+    background: rgba(52,211,153,0.12);
+    color: var(--green);
+  }
+  .round-toggle button:not(.active):hover {
+    color: var(--text);
+  }
+
+  .warn {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #fca5a5;
+    background: rgba(245,101,101,0.08);
+    border: 1px solid rgba(245,101,101,0.25);
+    padding: 10px 12px;
+    border-radius: 8px;
+  }
+
+  .spec {
+    margin-top: 20px;
+    font-size: 10.5px;
+    color: #565d6b;
+    line-height: 1.7;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  .spec b { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ticker">MGC · MICRO GOLD FUTURES · COMEX</div>
+  <h1>Contract <span>Size</span> Calculator</h1>
+  <div class="sub">คำนวณขนาดสัญญาจากความเสี่ยงที่ตั้งไว้ ปัดลงอัตโนมัติเป็นจำนวนเต็ม</div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title loss">ขนาดสัญญา / ความเสี่ยง</div>
+      <div class="panel-tag">RISK</div>
+    </div>
+    <div class="round-toggle">
+      <button type="button" class="down active" id="roundDownBtn">▼ ปัดลง (ปลอดภัยกว่า)</button>
+      <button type="button" class="up" id="roundUpBtn">▲ ปัดขึ้น (เสี่ยงมากกว่า)</button>
+    </div>
+    <div class="inputs">
+      <div class="field">
+        <label>ราคา SL จำนวน $</label>
+        <div class="box"><span>$</span><input type="number" id="slDollar" value="8.66" step="any"></div>
+      </div>
+      <div class="field">
+        <label>เสี่ยงเท่าไหร่ $</label>
+        <div class="box"><span>$</span><input type="number" id="riskDollar" value="250" step="any"></div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat">
+        <div class="k">ขนาดสัญญา (เต็ม)</div>
+        <div class="v gold" id="contractSize">–</div>
+      </div>
+      <div class="stat">
+        <div class="k" id="actualSizeLabel">ขนาดที่ออกจริง (ปัดลง)</div>
+        <div class="v gold" id="actualSize">–</div>
+      </div>
+    </div>
+    <div class="stat-row" style="margin-top:12px;">
+      <div class="stat" style="grid-column: span 2;">
+        <div class="k" id="actualLossLabel">ขาดทุนจริง</div>
+        <div class="v red" id="actualLoss">–</div>
+      </div>
+    </div>
+    <div id="warnBox"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title profit">ประเมินกำไร</div>
+      <div class="panel-tag">REWARD</div>
+    </div>
+    <div class="inputs" style="grid-template-columns: 1fr;">
+      <div class="field">
+        <label>ราคา TP จำนวน $</label>
+        <div class="box"><span>$</span><input type="number" id="tpDollar" value="47.49" step="any"></div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat">
+        <div class="k">ขนาดสัญญาที่ออก</div>
+        <div class="v small" id="tpSize">–</div>
+      </div>
+      <div class="stat">
+        <div class="k">Profit $</div>
+        <div class="v green" id="profitDollar">–</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="meter-panel">
+    <div class="meter-head">
+      <div class="panel-title" style="text-transform:uppercase; font-size:12px; color:var(--muted);">Risk : Reward</div>
+      <div class="rr-value"><span id="rr">–</span><small>x</small></div>
+    </div>
+    <div class="bar">
+      <div class="risk-seg" id="riskSeg" style="width:50%"></div>
+      <div class="reward-seg" id="rewardSeg" style="width:50%"></div>
+    </div>
+    <div class="bar-labels">
+      <span class="risk-label">ความเสี่ยง $<span id="riskLabelVal"></span></span>
+      <span class="reward-label">กำไร $<span id="rewardLabelVal"></span></span>
+    </div>
+  </div>
+
+  <div class="spec">
+    <b>สเปกสัญญา:</b> MGC (Micro Gold Futures, COMEX) — 10 troy oz/สัญญา · มูลค่าต่อ $1 ที่ราคาทองเคลื่อนไหว = $10/สัญญา<br>
+    <b>สูตร:</b> ขนาดสัญญา = เสี่ยง$ ÷ (SL$×10) · ขาดทุนจริง = ขนาดจริง × SL$ × 10 · Profit = ขนาดจริง × TP$ × 10 · RR = Profit ÷ เสี่ยง$
+  </div>
+</div>
+
+<script>
+const MULT = 10;
+
+const slDollarEl = document.getElementById('slDollar');
+const riskDollarEl = document.getElementById('riskDollar');
+const tpDollarEl = document.getElementById('tpDollar');
+
+const contractSizeEl = document.getElementById('contractSize');
+const actualSizeEl = document.getElementById('actualSize');
+const actualLossEl = document.getElementById('actualLoss');
+const tpSizeEl = document.getElementById('tpSize');
+const profitDollarEl = document.getElementById('profitDollar');
+const rrEl = document.getElementById('rr');
+const warnBoxEl = document.getElementById('warnBox');
+
+const riskSegEl = document.getElementById('riskSeg');
+const rewardSegEl = document.getElementById('rewardSeg');
+const riskLabelValEl = document.getElementById('riskLabelVal');
+const rewardLabelValEl = document.getElementById('rewardLabelVal');
+
+const roundDownBtn = document.getElementById('roundDownBtn');
+const roundUpBtn = document.getElementById('roundUpBtn');
+const actualSizeLabelEl = document.getElementById('actualSizeLabel');
+const actualLossLabelEl = document.getElementById('actualLossLabel');
+
+let roundMode = 'down';
+
+function fmt(n, d = 2) {
+  return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+function setRoundMode(mode) {
+  roundMode = mode;
+  roundDownBtn.classList.toggle('active', mode === 'down');
+  roundUpBtn.classList.toggle('active', mode === 'up');
+  calc();
+}
+roundDownBtn.addEventListener('click', () => setRoundMode('down'));
+roundUpBtn.addEventListener('click', () => setRoundMode('up'));
+
+function calc() {
+  const slDollar = parseFloat(slDollarEl.value) || 0;
+  const riskDollar = parseFloat(riskDollarEl.value) || 0;
+  const tpDollar = parseFloat(tpDollarEl.value) || 0;
+
+  warnBoxEl.innerHTML = '';
+
+  if (slDollar <= 0 || riskDollar <= 0) {
+    [contractSizeEl, actualSizeEl, actualLossEl, tpSizeEl, profitDollarEl, rrEl].forEach(el => el.textContent = '–');
+    riskSegEl.style.width = '50%';
+    rewardSegEl.style.width = '50%';
+    riskLabelValEl.textContent = '';
+    rewardLabelValEl.textContent = '';
+    return;
+  }
+
+  const contractSize = riskDollar / (slDollar * MULT);
+  const actualSize = roundMode === 'down' ? Math.floor(contractSize) : Math.ceil(contractSize);
+  const actualLoss = actualSize * slDollar * MULT;
+  const profitDollar = actualSize * tpDollar * MULT;
+  const rr = riskDollar > 0 ? profitDollar / riskDollar : 0;
+  const overBudget = actualLoss - riskDollar;
+
+  actualSizeLabelEl.textContent = roundMode === 'down' ? 'ขนาดที่ออกจริง (ปัดลง)' : 'ขนาดที่ออกจริง (ปัดขึ้น)';
+  actualLossLabelEl.textContent = roundMode === 'up' && overBudget > 0
+    ? `ขาดทุนจริง (เกินงบ +$${fmt(overBudget)})`
+    : 'ขาดทุนจริง';
+
+  contractSizeEl.textContent = fmt(contractSize);
+  actualSizeEl.textContent = actualSize;
+  actualLossEl.textContent = fmt(actualLoss);
+  tpSizeEl.textContent = actualSize;
+  profitDollarEl.textContent = fmt(profitDollar);
+  rrEl.textContent = fmt(rr);
+
+  const total = actualLoss + profitDollar;
+  const riskPct = total > 0 ? (actualLoss / total) * 100 : 50;
+  riskSegEl.style.width = riskPct + '%';
+  rewardSegEl.style.width = (100 - riskPct) + '%';
+  riskLabelValEl.textContent = fmt(actualLoss);
+  rewardLabelValEl.textContent = fmt(profitDollar);
+
+  if (actualSize === 0) {
+    warnBoxEl.innerHTML = '<div class="warn">ความเสี่ยงต่อ 1 สัญญาสูงกว่างบความเสี่ยงที่ตั้งไว้ — ลองขยาย SL ให้แคบลง หรือเพิ่มงบความเสี่ยง</div>';
+  } else if (roundMode === 'up' && overBudget > 0) {
+    warnBoxEl.innerHTML = `<div class="warn">โหมดปัดขึ้นทำให้ความเสี่ยงจริงเกินงบที่ตั้งไว้ $${fmt(overBudget)} — ใช้เมื่อยอมรับความเสี่ยงที่สูงขึ้นได้เท่านั้น</div>`;
+  }
+}
+
+[slDollarEl, riskDollarEl, tpDollarEl].forEach(el => el.addEventListener('input', calc));
+calc();
+</script>
+</body>
+</html>
