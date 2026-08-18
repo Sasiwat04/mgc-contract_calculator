@@ -320,13 +320,31 @@
       <div class="panel-title profit">ประเมินกำไร</div>
       <div class="panel-tag">REWARD</div>
     </div>
-    <div class="inputs" style="grid-template-columns: 1fr;">
+    <div class="round-toggle">
+      <button type="button" class="down active" id="splitOffBtn">ปิดทีเดียว (TP เดียว)</button>
+      <button type="button" class="up" id="splitOnBtn">แบ่งปิด TP1 / TP2</button>
+    </div>
+    <div class="inputs" id="tp1Row">
       <div class="field">
-        <label>ราคา TP จำนวน $</label>
+        <label id="tp1Label">ราคา TP จำนวน $</label>
         <div class="box"><span>$</span><input type="number" id="tpDollar" value="47.49" step="any"></div>
       </div>
+      <div class="field" id="tp1ContractsField" style="display:none;">
+        <label>สัญญาที่ปิด TP1</label>
+        <div class="box"><input type="number" id="tp1Contracts" value="1" step="1" min="0"></div>
+      </div>
     </div>
-    <div class="stat-row">
+    <div class="inputs" id="tp2Row" style="display:none;">
+      <div class="field">
+        <label>ราคา TP2 จำนวน $</label>
+        <div class="box"><span>$</span><input type="number" id="tp2Dollar" value="70.00" step="any"></div>
+      </div>
+      <div class="field">
+        <label>สัญญาที่ปิด TP2</label>
+        <div class="box"><input type="text" id="tp2Contracts" value="–" disabled style="color:var(--muted);"></div>
+      </div>
+    </div>
+    <div class="stat-row" id="singleStatRow">
       <div class="stat">
         <div class="k">ขนาดสัญญาที่ออก</div>
         <div class="v small" id="tpSize">–</div>
@@ -336,6 +354,23 @@
         <div class="v green" id="profitDollar">–</div>
       </div>
     </div>
+    <div class="stat-row" id="splitStatRow" style="display:none;">
+      <div class="stat">
+        <div class="k">Profit TP1 $</div>
+        <div class="v green small" id="profitTp1">–</div>
+      </div>
+      <div class="stat">
+        <div class="k">Profit TP2 $</div>
+        <div class="v green small" id="profitTp2">–</div>
+      </div>
+    </div>
+    <div class="stat-row" id="totalProfitRow" style="display:none; margin-top:12px;">
+      <div class="stat" style="grid-column: span 2;">
+        <div class="k">Profit รวม $</div>
+        <div class="v green" id="totalProfit">–</div>
+      </div>
+    </div>
+    <div id="tp2Warn"></div>
   </div>
 
   <div class="meter-panel">
@@ -365,14 +400,21 @@ const MULT = 10;
 const slDollarEl = document.getElementById('slDollar');
 const riskDollarEl = document.getElementById('riskDollar');
 const tpDollarEl = document.getElementById('tpDollar');
+const tp2DollarEl = document.getElementById('tp2Dollar');
+const tp1ContractsEl = document.getElementById('tp1Contracts');
+const tp2ContractsEl = document.getElementById('tp2Contracts');
 
 const contractSizeEl = document.getElementById('contractSize');
 const actualSizeEl = document.getElementById('actualSize');
 const actualLossEl = document.getElementById('actualLoss');
 const tpSizeEl = document.getElementById('tpSize');
 const profitDollarEl = document.getElementById('profitDollar');
+const profitTp1El = document.getElementById('profitTp1');
+const profitTp2El = document.getElementById('profitTp2');
+const totalProfitEl = document.getElementById('totalProfit');
 const rrEl = document.getElementById('rr');
 const warnBoxEl = document.getElementById('warnBox');
+const tp2WarnEl = document.getElementById('tp2Warn');
 
 const riskSegEl = document.getElementById('riskSeg');
 const rewardSegEl = document.getElementById('rewardSeg');
@@ -384,7 +426,18 @@ const roundUpBtn = document.getElementById('roundUpBtn');
 const actualSizeLabelEl = document.getElementById('actualSizeLabel');
 const actualLossLabelEl = document.getElementById('actualLossLabel');
 
-let roundMode = 'down';
+const splitOffBtn = document.getElementById('splitOffBtn');
+const splitOnBtn = document.getElementById('splitOnBtn');
+const tp1Label = document.getElementById('tp1Label');
+const tp1ContractsField = document.getElementById('tp1ContractsField');
+const tp2Row = document.getElementById('tp2Row');
+const singleStatRow = document.getElementById('singleStatRow');
+const splitStatRow = document.getElementById('splitStatRow');
+const totalProfitRow = document.getElementById('totalProfitRow');
+
+let roundMode = 'down'; // 'down' | 'up'
+let splitMode = false;  // false = TP เดียว, true = แบ่งปิด TP1/TP2
+let lastActualSize = 0;
 
 function fmt(n, d = 2) {
   return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -399,27 +452,49 @@ function setRoundMode(mode) {
 roundDownBtn.addEventListener('click', () => setRoundMode('down'));
 roundUpBtn.addEventListener('click', () => setRoundMode('up'));
 
+function setSplitMode(on) {
+  splitMode = on;
+  splitOffBtn.classList.toggle('active', !on);
+  splitOnBtn.classList.toggle('active', on);
+  tp1Label.textContent = on ? 'ราคา TP1 จำนวน $' : 'ราคา TP จำนวน $';
+  tp1ContractsField.style.display = on ? 'block' : 'none';
+  tp2Row.style.display = on ? 'grid' : 'none';
+  singleStatRow.style.display = on ? 'none' : 'grid';
+  splitStatRow.style.display = on ? 'grid' : 'none';
+  totalProfitRow.style.display = on ? 'grid' : 'none';
+  if (on) {
+    const half = Math.max(0, Math.floor(lastActualSize / 2));
+    tp1ContractsEl.value = half > 0 ? half : lastActualSize;
+  }
+  calc();
+}
+splitOffBtn.addEventListener('click', () => setSplitMode(false));
+splitOnBtn.addEventListener('click', () => setSplitMode(true));
+
 function calc() {
   const slDollar = parseFloat(slDollarEl.value) || 0;
   const riskDollar = parseFloat(riskDollarEl.value) || 0;
   const tpDollar = parseFloat(tpDollarEl.value) || 0;
+  const tp2Dollar = parseFloat(tp2DollarEl.value) || 0;
 
   warnBoxEl.innerHTML = '';
+  tp2WarnEl.innerHTML = '';
 
   if (slDollar <= 0 || riskDollar <= 0) {
-    [contractSizeEl, actualSizeEl, actualLossEl, tpSizeEl, profitDollarEl, rrEl].forEach(el => el.textContent = '–');
+    [contractSizeEl, actualSizeEl, actualLossEl, tpSizeEl, profitDollarEl, rrEl, profitTp1El, profitTp2El, totalProfitEl].forEach(el => el.textContent = '–');
+    tp2ContractsEl.value = '–';
     riskSegEl.style.width = '50%';
     rewardSegEl.style.width = '50%';
     riskLabelValEl.textContent = '';
     rewardLabelValEl.textContent = '';
+    lastActualSize = 0;
     return;
   }
 
   const contractSize = riskDollar / (slDollar * MULT);
   const actualSize = roundMode === 'down' ? Math.floor(contractSize) : Math.ceil(contractSize);
+  lastActualSize = actualSize;
   const actualLoss = actualSize * slDollar * MULT;
-  const profitDollar = actualSize * tpDollar * MULT;
-  const rr = riskDollar > 0 ? profitDollar / riskDollar : 0;
   const overBudget = actualLoss - riskDollar;
 
   actualSizeLabelEl.textContent = roundMode === 'down' ? 'ขนาดที่ออกจริง (ปัดลง)' : 'ขนาดที่ออกจริง (ปัดขึ้น)';
@@ -430,16 +505,42 @@ function calc() {
   contractSizeEl.textContent = fmt(contractSize);
   actualSizeEl.textContent = actualSize;
   actualLossEl.textContent = fmt(actualLoss);
-  tpSizeEl.textContent = actualSize;
-  profitDollarEl.textContent = fmt(profitDollar);
+
+  let totalProfit;
+
+  if (!splitMode) {
+    const profitDollar = actualSize * tpDollar * MULT;
+    tpSizeEl.textContent = actualSize;
+    profitDollarEl.textContent = fmt(profitDollar);
+    totalProfit = profitDollar;
+  } else {
+    let tp1Contracts = parseInt(tp1ContractsEl.value, 10);
+    if (isNaN(tp1Contracts) || tp1Contracts < 0) tp1Contracts = 0;
+    if (tp1Contracts > actualSize) {
+      tp1Contracts = actualSize;
+      tp2WarnEl.innerHTML = '<div class="warn">สัญญาที่ปิด TP1 เกินขนาดที่ออกจริง — ปรับให้เท่ากับขนาดที่ออกจริงแล้ว</div>';
+    }
+    const tp2Contracts = actualSize - tp1Contracts;
+    tp2ContractsEl.value = tp2Contracts;
+
+    const profitTp1 = tp1Contracts * tpDollar * MULT;
+    const profitTp2 = tp2Contracts * tp2Dollar * MULT;
+    totalProfit = profitTp1 + profitTp2;
+
+    profitTp1El.textContent = fmt(profitTp1);
+    profitTp2El.textContent = fmt(profitTp2);
+    totalProfitEl.textContent = fmt(totalProfit);
+  }
+
+  const rr = riskDollar > 0 ? totalProfit / riskDollar : 0;
   rrEl.textContent = fmt(rr);
 
-  const total = actualLoss + profitDollar;
+  const total = actualLoss + totalProfit;
   const riskPct = total > 0 ? (actualLoss / total) * 100 : 50;
   riskSegEl.style.width = riskPct + '%';
   rewardSegEl.style.width = (100 - riskPct) + '%';
   riskLabelValEl.textContent = fmt(actualLoss);
-  rewardLabelValEl.textContent = fmt(profitDollar);
+  rewardLabelValEl.textContent = fmt(totalProfit);
 
   if (actualSize === 0) {
     warnBoxEl.innerHTML = '<div class="warn">ความเสี่ยงต่อ 1 สัญญาสูงกว่างบความเสี่ยงที่ตั้งไว้ — ลองขยาย SL ให้แคบลง หรือเพิ่มงบความเสี่ยง</div>';
@@ -448,7 +549,7 @@ function calc() {
   }
 }
 
-[slDollarEl, riskDollarEl, tpDollarEl].forEach(el => el.addEventListener('input', calc));
+[slDollarEl, riskDollarEl, tpDollarEl, tp2DollarEl, tp1ContractsEl].forEach(el => el.addEventListener('input', calc));
 calc();
 </script>
 </body>
