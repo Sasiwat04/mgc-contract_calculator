@@ -334,6 +334,12 @@
         <div class="box"><input type="number" id="tp1Contracts" value="1" step="1" min="0"></div>
       </div>
     </div>
+    <div class="stat-row" id="profitTp1Row" style="display:none; margin-bottom:18px;">
+      <div class="stat" style="grid-column: span 2;">
+        <div class="k">Profit TP1 $</div>
+        <div class="v green small" id="profitTp1">–</div>
+      </div>
+    </div>
     <div class="inputs" id="tp2Row" style="display:none;">
       <div class="field">
         <label>ราคา TP2 จำนวน $</label>
@@ -344,6 +350,12 @@
         <div class="box"><input type="text" id="tp2Contracts" value="–" disabled style="color:var(--muted);"></div>
       </div>
     </div>
+    <div class="stat-row" id="profitTp2Row" style="display:none; margin-bottom:12px;">
+      <div class="stat" style="grid-column: span 2;">
+        <div class="k">Profit TP2 $</div>
+        <div class="v green small" id="profitTp2">–</div>
+      </div>
+    </div>
     <div class="stat-row" id="singleStatRow">
       <div class="stat">
         <div class="k">ขนาดสัญญาที่ออก</div>
@@ -352,16 +364,6 @@
       <div class="stat">
         <div class="k">Profit $</div>
         <div class="v green" id="profitDollar">–</div>
-      </div>
-    </div>
-    <div class="stat-row" id="splitStatRow" style="display:none;">
-      <div class="stat">
-        <div class="k">Profit TP1 $</div>
-        <div class="v green small" id="profitTp1">–</div>
-      </div>
-      <div class="stat">
-        <div class="k">Profit TP2 $</div>
-        <div class="v green small" id="profitTp2">–</div>
       </div>
     </div>
     <div class="stat-row" id="totalProfitRow" style="display:none; margin-top:12px;">
@@ -431,8 +433,9 @@ const splitOnBtn = document.getElementById('splitOnBtn');
 const tp1Label = document.getElementById('tp1Label');
 const tp1ContractsField = document.getElementById('tp1ContractsField');
 const tp2Row = document.getElementById('tp2Row');
+const profitTp1Row = document.getElementById('profitTp1Row');
+const profitTp2Row = document.getElementById('profitTp2Row');
 const singleStatRow = document.getElementById('singleStatRow');
-const splitStatRow = document.getElementById('splitStatRow');
 const totalProfitRow = document.getElementById('totalProfitRow');
 
 let roundMode = 'down'; // 'down' | 'up'
@@ -460,7 +463,8 @@ function setSplitMode(on) {
   tp1ContractsField.style.display = on ? 'block' : 'none';
   tp2Row.style.display = on ? 'grid' : 'none';
   singleStatRow.style.display = on ? 'none' : 'grid';
-  splitStatRow.style.display = on ? 'grid' : 'none';
+  profitTp1Row.style.display = on ? 'grid' : 'none';
+  profitTp2Row.style.display = on ? 'grid' : 'none';
   totalProfitRow.style.display = on ? 'grid' : 'none';
   if (on) {
     const half = Math.max(0, Math.floor(lastActualSize / 2));
